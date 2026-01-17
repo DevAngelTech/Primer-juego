@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Defense Ultimate</title>
+    <style>
+        :root {
+            --bg: #050510;
+            --panel: #0e121b;
+            --accent: #00f3ff;
+            --gold: #ffcc00;
+            --danger: #ff0055;
+            --saboteur: #ff6600;
+            --plasma: #00ff88;
+            --bomb: #d000ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background: var(--bg);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        header {
+            height: 50px;
+            background: var(--panel);
+            border-bottom: 2px solid var(--accent);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            z-index: 20;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            padding: 0 10px;
+        }
+
+        #game-container {
+            flex-grow: 1;
+            position: relative;
+            background: #080812;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        canvas {
+            background: #0b0b14;
+            box-shadow: 0 0 30px rgba(0,0,0,0.6);
+        }
+
+        footer {
+            height: 90px;
+            background: var(--panel);
+            border-top: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+            padding: 0 10px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            z-index: 20;
+        }
+
+        footer::-webkit-scrollbar { height: 4px; }
+        footer::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+        .card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid #333;
+            border-radius: 8px;
+            min-width: 75px;
+            height: 75px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.1s;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .card.active {
+            border-color: var(--accent);
+            background: rgba(0, 243, 255, 0.1);
+            transform: translateY(-3px);
+        }
+
+        .card strong { font-size: 0.75rem; margin: 3px 0; }
+        .card span { font-size: 0.7rem; color: #aaa; }
+        
+        .hp-badge {
+            position: absolute; top: 2px; right: 2px;
+            font-size: 0.55rem; background: #222; 
+            color: #fff; padding: 1px 3px; border-radius: 3px;
+            border: 1px solid #444;
+        }
+
+        .icon-box { width: 18px; height: 18px; border-radius: 3px; margin-bottom: 2px; }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 8, 16, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .menu-content {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        h1 { color: var(--accent); font-size: 1.8rem; text-align: center; margin: 10px 0; text-transform: uppercase; letter-spacing: 2px; }
+        h2 { color: #fff; font-size: 1rem; border-bottom: 1px solid #333; padding-bottom: 5px; margin-top: 15px; }
+
+        .rules-box {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #ccc;
+        }
+
+        .enemy-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.3);
+            padding: 8px;
+            border-radius: 5px;
+        }
+
+        .shape { width: 20px; height: 20px; flex-shrink: 0; }
+        .shape.circle { background: var(--danger); border-radius: 50%; }
+        .shape.triangle { 
+            width: 0; height: 0; 
+            border-left: 10px solid transparent; border-right: 10px solid transparent; 
+            border-bottom: 20px solid var(--gold); 
+        }
+        .shape.square { background: #bf00ff; }
+        .shape.star {
+            background: var(--saboteur);
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+
+        .enemy-info strong { display: block; color: white; font-size: 0.9rem; }
+        .enemy-info span { font-size: 0.8rem; color: #aaa; }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            transition: 0.2s;
+            text-align: center;
+        }
+
+        .btn:active { transform: scale(0.98); background: #fff; color: #000; }
+        .btn.chaos {
+            grid-column: span 2;
+            border: 2px solid var(--bomb);
+            color: var(--bomb);
+            background: rgba(221, 0, 255, 0.1);
+            font-size: 1rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(221, 0, 255, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(221, 0, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(221, 0, 255, 0); } }
+
+        .floater {
+            position: absolute; font-weight: bold; font-family: monospace;
+            pointer-events: none; animation: floatUp 1s forwards; text-shadow: 0 0 2px black; z-index: 50;
+        }
+        @keyframes floatUp { to { transform: translateY(-40px); opacity: 0; } }
+
+        #msg-toast {
+            position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,0,0,0.8); color: white; padding: 5px 15px;
+            border-radius: 20px; font-size: 0.8rem; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen" class="overlay">
+        <div class="menu-content">
+            <h1>Neon Defense</h1>
+            
+            <div class="rules-box">
+                <strong>OBJETIVO:</strong> Sobrevive a todas las rondas construyendo un laberinto de torres. No bloquees la salida totalmente.<br><br>
+                <em style="color:var(--accent)">Protege tus torres caras de los Saboteadores.</em>
+            </div>
+
+            <h2>ENEMIGOS</h2>
+            <div class="enemy-row">
+                <div class="shape circle"></div>
+                <div class="enemy-info"><strong>Soldado</strong><span>Equilibrado.</span></div>
+            </div>
+            <div class="enemy-row">
+                <div class="shape triangle"></div>
+                <div class="enemy-info"><strong>Velocista</strong><span>Rapido y debil.</span></div>
+            </div>
+            <div class="enemy-row">
+                <div class="shape square"></div>
+                <div class="enemy-info"><strong>Tanque</strong><span>Lento y resistente.</span></div>
+            </div>
+            <div class="enemy-row">
+                <div class="shape star"></div>
+                <div class="enemy-info"><strong style="color:var(--saboteur)">SABOTEADOR</strong><span>Busca y destruye torres.</span></div>
+            </div>
+
+            <h2>DIFICULTAD</h2>
+            <div class="btn-group">
+                <button class="btn" style="border-color:var(--plasma); color:var(--plasma)" onclick="startGame('easy')">Facil</button>
+                <button class="btn" style="border-color:#fff" onclick="startGame('medium')">Normal</button>
+                <button class="btn" style="border-color:var(--gold); color:var(--gold)" onclick="startGame('hard')">Dificil</button>
+                <button class="btn chaos" onclick="startGame('chaos')">CAOS TOTAL<br><span style="font-size:0.7rem">Creditos Infinitos</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="end-screen" class="overlay" style="display:none; justify-content:center;">
+        <h1 id="end-title">FIN</h1>
+        <p id="end-msg">...</p>
+        <button class="btn chaos" onclick="location.reload()">VOLVER AL MENU</button>
+    </div>
+
+    <header>
+        <div>Ronda: <span id="ui-wave" style="color:#fff">1</span></div>
+        <div style="color:var(--gold)">$ <span id="ui-money">0</span></div>
+        <div style="color:var(--danger)">Salud: <span id="ui-lives">0</span></div>
+    </header>
+
+    <div id="msg-toast">RUTA BLOQUEADA</div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <footer>
+        <div class="card active" id="btn-basic" onclick="selectTool('basic')">
+            <div class="hp-badge" style="color:#0ff">1 HP</div>
+            <div class="icon-box" style="background:var(--accent)"></div>
+            <strong style="color:var(--accent)">LASER</strong>
+            <span>$50</span>
+        </div>
+        <div class="card" id="btn-sniper" onclick="selectTool('sniper')">
+            <div class="hp-badge" style="color:#fc0">2 HP</div>
+            <div class="icon-box" style="background:var(--gold)"></div>
+            <strong style="color:var(--gold)">FRANCO</strong>
+            <span>$150</span>
+        </div>
+        <div class="card" id="btn-plasma" onclick="selectTool('plasma')">
+            <div class="hp-badge" style="color:#0f8">2 HP</div>
+            <div class="icon-box" style="background:var(--plasma)"></div>
+            <strong style="color:var(--plasma)">PLASMA</strong>
+            <span>$250</span>
+        </div>
+        <div class="card" id="btn-blaster" onclick="selectTool('blaster')">
+            <div class="hp-badge" style="color:#d0f">3 HP</div>
+            <div class="icon-box" style="background:var(--bomb)"></div>
+            <strong style="color:var(--bomb)">BOMBA</strong>
+            <span>$400</span>
+        </div>
+        <div class="card" id="btn-sell" onclick="selectTool('sell')" style="border-color:var(--danger)">
+            <strong style="color:var(--danger)">VENDER</strong>
+            <span>+50%</span>
+        </div>
+    </footer>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    const LEVELS = {
+        easy: { money: 500, lives: 30, waves: 10, saboteurs: false, speed: 0.7, spawnDelay: 1000 },
+        medium: { money: 400, lives: 20, waves: 20, saboteurs: true, startSab: 5, speed: 1.0, spawnDelay: 900 },
+        hard: { money: 350, lives: 5, waves: 30, saboteurs: true, startSab: 1, speed: 1.2, spawnDelay: 700 },
+        chaos: { money: 1000000, lives: 100, waves: 100, saboteurs: true, startSab: 1, speed: 1.5, spawnDelay: 200 }
+    };
+
+    const TURRETS = {
+        basic: { cost: 50, range: 3.5, dmg: 2, rate: 25, hp: 1, color: '#00f3ff' },
+        sniper: { cost: 150, range: 7, dmg: 30, rate: 90, hp: 2, color: '#ffcc00' },
+        plasma: { cost: 250, range: 3, dmg: 0.8, rate: 5, hp: 2, color: '#00ff88' },
+        blaster: { cost: 400, range: 3.5, dmg: 50, rate: 60, hp: 3, color: '#d000ff', area: true }
+    };
+
+    let state = { running: false, wave: 1, money: 0, lives: 0, totalWaves: 0, diff: 'medium', tool: 'basic' };
+    let CELL = 40, COLS, ROWS;
+    let grid = [], flowField = [];
+    let startPos = {x:0, y:0}, endPos = {x:0, y:0};
+    let enemies = [], projectiles = [], particles = [];
+
+    class Cell {
+        constructor(x, y) {
+            this.x = x; this.y = y;
+            this.cx = x * CELL + CELL/2; this.cy = y * CELL + CELL/2;
+            this.wall = false; this.turret = null; this.hp = 0; this.maxHp = 0;
+            this.cooldown = 0; this.angle = 0;
+        }
+
+        draw() {
+            ctx.strokeStyle = '#1a1a24'; ctx.lineWidth = 1;
+            ctx.strokeRect(this.x*CELL, this.y*CELL, CELL, CELL);
+
+            if (this.turret) {
+                const t = TURRETS[this.turret];
+                ctx.fillStyle = '#161822'; ctx.fillRect(this.x*CELL+2, this.y*CELL+2, CELL-4, CELL-4);
+                
+                if(this.cooldown > t.rate - 10) this.angle += 0.2;
+
+                ctx.save(); ctx.translate(this.cx, this.cy); ctx.fillStyle = t.color;
+                
+                if(this.turret==='basic') { ctx.beginPath(); ctx.arc(0,0,8,0,Math.PI*2); ctx.fill(); }
+                else if(this.turret==='sniper') { ctx.rotate(this.angle); ctx.fillRect(-4,-12,8,24); }
+                else if(this.turret==='plasma') { ctx.rotate(Date.now()*0.005); ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(8,0); ctx.lineTo(0,10); ctx.lineTo(-8,0); ctx.fill(); }
+                else if(this.turret==='blaster') { ctx.fillRect(-10,-10,20,20); ctx.fillStyle='#000'; ctx.fillRect(-4,-4,8,8); }
+                ctx.restore();
+
+                if(this.maxHp > 0) {
+                    const p = this.hp / this.maxHp;
+                    ctx.fillStyle = '#444'; ctx.fillRect(this.x*CELL+4, this.y*CELL-4, CELL-8, 4);
+                    ctx.fillStyle = '#0af'; ctx.fillRect(this.x*CELL+4, this.y*CELL-4, (CELL-8)*p, 4);
+                }
+            }
+        }
+
+        update() {
+            if (!this.turret) return;
+            if (this.cooldown > 0) this.cooldown--;
+
+            const t = TURRETS[this.turret];
+            if (this.cooldown <= 0) {
+                let target = null, minDist = t.range * CELL;
+                for (let e of enemies) {
+                    let d = Math.hypot(e.x - this.cx, e.y - this.cy);
+                    if (d < minDist) { minDist = d; target = e; }
+                }
+                if (target) {
+                    projectiles.push(new Projectile(this.cx, this.cy, target, this.turret));
+                    this.cooldown = t.rate;
+                }
+            }
+        }
+
+        takeDamage(dmg) {
+            this.hp -= dmg;
+            createExplosion(this.cx, this.cy, 'orange', 10);
+            if (this.hp <= 0) {
+                this.wall = false; this.turret = null; flowField = generateFlowField();
+                createExplosion(this.cx, this.cy, 'red', 20);
+                showFloatText("DESTRUIDA", this.cx, this.cy, 'red');
+            } else {
+                showFloatText("DAÑO", this.cx, this.cy, 'orange');
+            }
+        }
+    }
+
+    class Enemy {
+        constructor(type) {
+            this.x = startPos.x * CELL + CELL/2; this.y = startPos.y * CELL + CELL/2;
+            this.vel = {x:0, y:0}; this.type = type;
+            const c = LEVELS[state.diff];
+            const wm = 1 + (state.wave * 0.2);
+
+            if (type === 'tank') { this.hp = 70 * wm; this.speed = 0.6 * c.speed; this.color = '#bf00ff'; this.val = 30; this.r = 14; }
+            else if (type === 'speed') { this.hp = 15 * wm; this.speed = 2.0 * c.speed; this.color = '#ffee00'; this.val = 15; this.r = 8; }
+            else if (type === 'saboteur') { 
+                this.hp = 40 * wm; this.speed = 1.3 * c.speed; this.color = '#ff6600'; this.val = 60; this.r = 10; 
+                this.target = null;
+            } else { this.hp = 30 * wm; this.speed = 1.2 * c.speed; this.color = '#ff0055'; this.val = 20; this.r = 10; }
+            
+            this.maxHp = this.hp; this.dead = false;
+        }
+
+        findTarget() {
+            let best = null, maxC = -1;
+            for(let x=0; x<COLS; x++) for(let y=0; y<ROWS; y++) {
+                if(grid[x][y].turret) {
+                    let cost = TURRETS[grid[x][y].turret].cost;
+                    if(cost > maxC || (cost === maxC && Math.random() < 0.5)) { maxC = cost; best = grid[x][y]; }
+                }
+            }
+            return best;
+        }
+
+        update() {
+            let gx = Math.floor(this.x / CELL), gy = Math.floor(this.y / CELL);
+
+            if (this.type === 'saboteur') {
+                if (grid[gx] && grid[gx][gy] && grid[gx][gy].turret) {
+                    grid[gx][gy].takeDamage(1); this.dead = true; return;
+                }
+                if (!this.target || !this.target.turret) this.target = this.findTarget();
+                
+                if (this.target) {
+                    let dx = this.target.cx - this.x, dy = this.target.cy - this.y;
+                    let d = Math.hypot(dx, dy);
+                    if (d > 0) { this.vel.x = (dx/d)*this.speed; this.vel.y = (dy/d)*this.speed; }
+                    this.x += this.vel.x; this.y += this.vel.y;
+                    this.separation(); return;
+                }
+            }
+
+            if (gx === endPos.x && gy === endPos.y) {
+                this.dead = true; state.lives--; updateUI();
+                if(state.lives <= 0) endGame(false); return;
+            }
+
+            if(gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS && flowField[gx]) {
+                let nbs = getNeighbors(gx, gy), best = null, min = flowField[gx][gy];
+                for(let n of nbs) if(flowField[n.x][n.y] < min) { min = flowField[n.x][n.y]; best = n; }
+                
+                if(best) {
+                    let tx = best.x*CELL+CELL/2, ty = best.y*CELL+CELL/2;
+                    let dx = tx-this.x, dy = ty-this.y, d = Math.hypot(dx, dy);
+                    if(d > 0) { this.vel.x = (dx/d)*this.speed; this.vel.y = (dy/d)*this.speed; }
+                }
+            }
+            this.x += this.vel.x; this.y += this.vel.y;
+            this.separation();
+        }
+
+        separation() {
+            for(let o of enemies) if(o !== this && !o.dead) {
+                let dx = this.x-o.x, dy = this.y-o.y, d = Math.hypot(dx, dy);
+                if(d < this.r + o.r && d > 0) { this.vel.x += (dx/d)*0.15; this.vel.y += (dy/d)*0.15; }
+            }
+        }
+
+        draw() {
+            ctx.fillStyle = this.color; ctx.beginPath();
+            if(this.type === 'saboteur') {
+                for(let i=0; i<10; i++) {
+                    let r = i%2===0 ? this.r+2 : this.r/2, a = Math.PI*i/5 + Date.now()*0.01;
+                    ctx.lineTo(this.x+Math.cos(a)*r, this.y+Math.sin(a)*r);
+                }
+            } else if (this.type === 'tank') {
+                ctx.rect(this.x-this.r, this.y-this.r, this.r*2, this.r*2);
+            } else if (this.type === 'speed') {
+                ctx.moveTo(this.x+this.r,this.y); ctx.lineTo(this.x-this.r,this.y+this.r/2); ctx.lineTo(this.x-this.r,this.y-this.r/2);
+            } else {
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+            }
+            ctx.fill();
+
+            ctx.fillStyle = '#f00'; let b = (this.hp/this.maxHp)*20;
+            ctx.fillRect(this.x-10, this.y-this.r-6, b, 3);
+        }
+    }
+
+    class Projectile {
+        constructor(x, y, t, type) {
+            this.x = x; this.y = y; this.target = t; this.type = type;
+            this.speed = (type === 'sniper' || type === 'plasma') ? 14 : 7;
+            this.dead = false; this.rot = 0;
+        }
+        update() {
+            if(this.target.dead) { this.dead = true; return; }
+            let dx = this.target.x-this.x, dy = this.target.y-this.y, d = Math.hypot(dx, dy);
+            this.x += (dx/d)*this.speed; this.y += (dy/d)*this.speed; this.rot += 0.3;
+
+            if(d < this.speed) {
+                this.dead = true; const t = TURRETS[this.type];
+                if(t.area) {
+                    createExplosion(this.x, this.y, t.color, 15);
+                    for(let e of enemies) if(Math.hypot(e.x-this.x, e.y-this.y) < CELL*2.5) dmgEnemy(e, t.dmg);
+                } else {
+                    dmgEnemy(this.target, t.dmg); createExplosion(this.x, this.y, t.color, 4);
+                }
+            }
+        }
+        draw() {
+            ctx.fillStyle = TURRETS[this.type].color; ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rot);
+            ctx.beginPath();
+            if(this.type==='basic') ctx.arc(0,0,3,0,Math.PI*2);
+            else if(this.type==='sniper') ctx.fillRect(-6,-1,12,2);
+            else if(this.type==='plasma') { ctx.moveTo(0,-4); ctx.lineTo(4,0); ctx.lineTo(0,4); ctx.lineTo(-4,0); }
+            else ctx.fillRect(-5,-5,10,10);
+            ctx.fill(); ctx.restore();
+        }
+    }
+
+    function dmgEnemy(e, d) {
+        e.hp -= d;
+        if(e.hp <= 0 && !e.dead) {
+            e.dead = true; state.money += e.val; showFloatText(`+$${e.val}`, e.x, e.y, '#0f0');
+            updateUI(); createExplosion(e.x, e.y, e.color, 8);
+        }
+    }
+
+    function spawnWave() {
+        if(!state.running) return;
+        let count = 6 + Math.floor(state.wave * 1.5);
+        let spawned = 0;
+        const c = LEVELS[state.diff];
+        
+        let int = setInterval(() => {
+            if(!state.running) { clearInterval(int); return; }
+            let type = 'basic', r = Math.random();
+
+            if(state.wave>2 && r<0.4) type='speed';
+            if(state.wave>4 && r<0.2) type='tank';
+            if(c.saboteurs && state.wave>=c.startSab && r<0.2) type='saboteur';
+
+            enemies.push(new Enemy(type)); spawned++;
+            if(spawned >= count) { clearInterval(int); waitWave(); }
+        }, c.spawnDelay);
+    }
+
+    function waitWave() {
+        let t = setInterval(() => {
+            if(!state.running) { clearInterval(t); return; }
+            if(enemies.length === 0) {
+                clearInterval(t);
+                if(state.wave >= state.totalWaves) endGame(true);
+                else { state.wave++; updateUI(); spawnWave(); }
+            }
+        }, 500);
+    }
+
+    function handleInput(e) {
+        if(!state.running) return;
+        e.preventDefault();
+        let cx = e.touches ? e.touches[0].clientX : e.clientX;
+        let cy = e.touches ? e.touches[0].clientY : e.clientY;
+        const r = canvas.getBoundingClientRect();
+        let gx = Math.floor((cx-r.left)/CELL), gy = Math.floor((cy-r.top)/CELL);
+
+        if(gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+        if((gx==startPos.x && gy==startPos.y) || (gx==endPos.x && gy==endPos.y)) return;
+
+        let cell = grid[gx][gy];
+        if(state.tool === 'sell') {
+            if(cell.turret) {
+                state.money += TURRETS[cell.turret].cost * 0.5;
+                cell.turret=null; cell.wall=false; flowField=generateFlowField();
+                createExplosion(cell.cx, cell.cy, '#fff', 5); updateUI();
+            }
+        } else {
+            const t = TURRETS[state.tool];
+            if(!cell.wall && state.money >= t.cost) {
+                cell.wall = true;
+                let test = generateFlowField();
+                if(test[startPos.x][startPos.y] >= 9999) {
+                    cell.wall = false; 
+                    const toast = document.getElementById('msg-toast');
+                    toast.style.opacity = 1; setTimeout(()=>toast.style.opacity=0, 1000);
+                } else {
+                    state.money -= t.cost; cell.turret = state.tool; cell.hp = t.hp; cell.maxHp = t.hp;
+                    flowField = test; createExplosion(cell.cx, cell.cy, t.color, 8); updateUI();
+                }
+            }
+        }
+    }
+
+    function generateFlowField() {
+        let f = new Array(COLS).fill(0).map(()=>new Array(ROWS).fill(9999));
+        let q = [endPos]; f[endPos.x][endPos.y] = 0;
+        while(q.length) {
+            let c = q.shift();
+            getNeighbors(c.x, c.y).forEach(n => {
+                if(!grid[n.x][n.y].wall && f[n.x][n.y] === 9999) { f[n.x][n.y] = f[c.x][c.y]+1; q.push(n); }
+            });
+        }
+        return f;
+    }
+
+    function getNeighbors(x, y) {
+        let r=[]; [[0,1],[0,-1],[1,0],[-1,0]].forEach(d=>{
+            let nx=x+d[0], ny=y+d[1]; if(nx>=0 && nx<COLS && ny>=0 && ny<ROWS) r.push({x:nx, y:ny});
+        }); return r;
+    }
+
+    function loop() {
+        if(!state.running) return;
+        ctx.fillStyle = '#050510'; ctx.fillRect(0,0,canvas.width, canvas.height);
+        
+        ctx.fillStyle = 'rgba(0,255,0,0.1)'; ctx.fillRect(startPos.x*CELL, startPos.y*CELL, CELL, CELL);
+        ctx.fillStyle = 'rgba(255,0,0,0.1)'; ctx.fillRect(endPos.x*CELL, endPos.y*CELL, CELL, CELL);
+
+        for(let x=0; x<COLS; x++) for(let y=0; y<ROWS; y++) { grid[x][y].update(); grid[x][y].draw(); }
+        enemies.forEach((e,i) => { e.update(); e.draw(); if(e.dead) enemies.splice(i,1); });
+        projectiles.forEach((p,i) => { p.update(); p.draw(); if(p.dead) projectiles.splice(i,1); });
+        
+        particles.forEach((p,i) => {
+            p.x+=p.vx; p.y+=p.vy; p.life-=0.1;
+            ctx.fillStyle = p.c; ctx.globalAlpha = p.life; ctx.fillRect(p.x, p.y, 3, 3); ctx.globalAlpha = 1;
+            if(p.life<=0) particles.splice(i,1);
+        });
+        requestAnimationFrame(loop);
+    }
+
+    window.startGame = (d) => {
+        state.diff = d; const c = LEVELS[d];
+        state.money = c.money; state.lives = c.lives; state.totalWaves = c.waves; state.wave = 1; state.running = true;
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'none';
+        
+        const cont = document.getElementById('game-container');
+        COLS = Math.floor(cont.clientWidth/CELL); ROWS = Math.floor(cont.clientHeight/CELL);
+        canvas.width = COLS*CELL; canvas.height = ROWS*CELL;
+        startPos = {x:0, y:Math.floor(ROWS/2)}; endPos = {x:COLS-1, y:Math.floor(ROWS/2)};
+
+        grid=[]; enemies=[]; projectiles=[];
+        for(let x=0; x<COLS; x++) { grid[x]=[]; for(let y=0; y<ROWS; y++) grid[x][y] = new Cell(x,y); }
+        flowField = generateFlowField();
+
+        loop(); spawnWave(); updateUI();
+    };
+
+    window.selectTool = (t) => {
+        state.tool = t;
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        document.getElementById('btn-'+t).classList.add('active');
+    };
+
+    function updateUI() {
+        document.getElementById('ui-wave').innerText = state.wave + "/" + state.totalWaves;
+        let mDisplay = state.money > 99999 ? '∞' : Math.floor(state.money);
+        document.getElementById('ui-money').innerText = mDisplay;
+        document.getElementById('ui-lives').innerText = state.lives;
+    }
+
+    function endGame(win) {
+        state.running = false;
+        document.getElementById('end-screen').style.display = 'flex';
+        const t = document.getElementById('end-title'), m = document.getElementById('end-msg');
+        if(win) { t.innerText = "VICTORIA"; t.style.color = "#0f0"; m.innerText = "Nucleo Seguro."; }
+        else { t.innerText = "DERROTA"; t.style.color = "red"; m.innerText = "Nucleo Destruido."; }
+    }
+
+    function createExplosion(x,y,c,n) { for(let i=0; i<n; i++) particles.push({x,y,vx:(Math.random()-.5)*6, vy:(Math.random()-.5)*6, life:1, c}); }
+    function showFloatText(t,x,y,c='#fff') {
+        let d = document.createElement('div'); d.className='floater'; d.innerText=t; d.style.color=c;
+        d.style.left=canvas.offsetLeft+x+'px'; d.style.top=canvas.offsetTop+y+'px';
+        document.body.appendChild(d); setTimeout(()=>d.remove(), 1000);
+    }
+
+    canvas.addEventListener('mousedown', handleInput);
+    canvas.addEventListener('touchstart', handleInput, {passive:false});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+:root {
+    --bg-color: #1a1a1a;
+    --panel-bg: rgba(0, 0, 0, 0.85);
+    --text-color: #f0f0f0;
+    --accent-color: #00ff88;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--bg-color);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text-color);
+}
+
+canvas {
+    display: block;
+}
+
+.ui-panel {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 280px;
+    padding: 20px;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    backdrop-filter: blur(5px);
+    border: 1px solid #333;
+    pointer-events: none;
+    user-select: none;
+}
+
+h1 {
+    font-size: 1.2rem;
+    margin: 0 0 15px 0;
+    color: var(--accent-color);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+button {
+    pointer-events: auto;
+    width: 100%;
+    margin-top: 15px;
+    padding: 10px;
+    background: var(--accent-color);
+    border: none;
+    border-radius: 6px;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+
+button:active {
+    transform: scale(0.98);
+}
